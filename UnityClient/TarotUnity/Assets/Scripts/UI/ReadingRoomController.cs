@@ -61,6 +61,7 @@ namespace TarotUnity.UI
         private SpreadSummary[] backendSpreads;
         private InterpretationPoller subscribedPoller;
         private CardInspectionController cardInspection;
+        private RitualReadingView ritualReadingView;
         private RitualDeckAnchor ritualDeck;
         private PickedCardStaging pickedStaging;
         private RitualSpreadPresentation spreadPresentation;
@@ -119,8 +120,9 @@ namespace TarotUnity.UI
             SetResultButtonVisible(false);
             SetStatus("先选一个牌阵，写下你的问题，再抽牌。");
             SetReleaseStatus(ReleaseUxCopy.LocalModeReady);
-            var readingView = RitualReadingView.Attach(this, flowController, questionInput, drawButton, revealResultButton,
+            ritualReadingView = RitualReadingView.Attach(this, flowController, questionInput, drawButton, revealResultButton,
                 new[] { oneCardButton, threeCardButton, celticCrossButton });
+            var readingView = ritualReadingView;
             RitualPaperRendering.Attach(gameObject, PresentationCamera());
             RitualSpreadPreview3D.Attach(gameObject, readingView, PresentationCamera());
             cameraChoreography?.ApplyRitualTableFraming();
@@ -647,6 +649,13 @@ namespace TarotUnity.UI
         /// <summary>Phase 72: the dock sits over the fan's table, so it steps aside while the player picks.</summary>
         private void SetPickUiHidden(bool hidden)
         {
+            // When RitualReadingView owns stage visibility, never force retired dock / question
+            // CanvasGroups back to alpha = 1 after picking (prevents a brief flash before flip stage).
+            if (!hidden && (ritualReadingView != null || GetComponent<RitualReadingView>() != null))
+            {
+                return;
+            }
+
             foreach (var group in pickHiddenUi)
             {
                 if (group == null)

@@ -87,7 +87,16 @@ namespace TarotUnity.Tests.PlayMode
                 yield return Until(() => !fan.FanCards.Contains(card) && deck.ActiveCards.Contains(card), "the card lands");
             }
 
-            yield return Until(() => flow.State == ReadingFlowState.WaitingForFlip, "the flip phase starts");
+            // Guard against post-gather flash: pickHiddenUi must stay hidden on every single frame into WaitingForFlip.
+            var hiddenGroups = Get<CanvasGroup[]>("pickHiddenUi");
+            var flipDeadline = Time.realtimeSinceStartup + 25f;
+            while (flow.State != ReadingFlowState.WaitingForFlip)
+            {
+                Assert.That(Time.realtimeSinceStartup, Is.LessThan(flipDeadline), "Timed out waiting for flip phase.");
+                Assert.That(hiddenGroups.All(g => g.alpha < 0.01f && !g.blocksRaycasts), Is.True,
+                    "Question frame / legacy dock must never flash back on screen between gather and reveal.");
+                yield return null;
+            }
             Assert.That(deck.ActiveCards, Is.EqualTo(picked), "the cards picked are the cards on the table");
             Assert.That(picked.All(c => c.DrawData != null), Is.True, "bound after the picks");
             Assert.That(fan.FanCards.Count, Is.EqualTo(0), "the fan is gathered");

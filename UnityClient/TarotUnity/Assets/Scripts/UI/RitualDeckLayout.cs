@@ -65,22 +65,12 @@ namespace TarotUnity.UI
         {
             var rest = Parked(width, height, true);
             var target = Raised(width, height);
-            // Smooth rising diagonal arc directly from bottom-left into screen center (no upper-left detour).
-            var lift = new RitualDeckPose(
-                new Vector2(
-                    Mathf.Lerp(rest.Origin.x, target.Origin.x, 0.52f),
-                    Mathf.Lerp(rest.Origin.y, target.Origin.y, 0.58f) - (height - 2f * rest.Density) * 0.04f),
-                rest.Size,
-                30f,
-                -5f,
-                1.38f,
-                1f,
-                rest.Density);
-            var pose = time <= 0.45f
-                ? Mix(rest, lift, Ease(time / 0.45f, 0.22f, 0.72f, 0.22f, 1f))
-                : Mix(lift, target, Ease((time - 0.45f) / 0.55f, 0.22f, 0.72f, 0.22f, 1f));
+            // Single continuous Bezier glide with a gentle upward arc directly from bottom-left to center (no midpoint pause).
+            var u = Ease(time, 0.25f, 0.1f, 0.25f, 1f);
+            var arcOffset = new Vector2(0f, -Mathf.Sin(u * Mathf.PI) * (height - 2f * rest.Density) * 0.032f);
+            var pose = Mix(rest, target, u);
             return new RitualDeckPose(
-                pose.Origin,
+                pose.Origin + arcOffset,
                 pose.Size,
                 pose.Pitch,
                 pose.Roll,

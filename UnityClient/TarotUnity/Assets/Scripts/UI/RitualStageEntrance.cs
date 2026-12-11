@@ -68,7 +68,9 @@ namespace TarotUnity.UI
             {
                 if (item.Group.interactable != visible) item.Group.interactable = visible;
                 if (item.Group.blocksRaycasts != visible) item.Group.blocksRaycasts = visible;
-                if (changed || !settled) Apply(item, CurrentAmount());
+                var amount = CurrentAmount();
+                var expectedAlpha = visible ? Mathf.Max(1f / 255f, amount) * opacity : 0f;
+                if (changed || !settled || !Mathf.Approximately(item.Group.alpha, expectedAlpha)) Apply(item, amount);
             }
         }
 

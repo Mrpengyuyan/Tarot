@@ -56,6 +56,13 @@ namespace TarotUnity.Tests.EditMode
             Assert.That(Field<float>(finish, "Pitch"), Is.EqualTo(20f));
             Assert.That(Field<float>(finish, "Roll"), Is.EqualTo(0f));
             Assert.That(Field<float>(finish, "Scale"), Is.EqualTo(1.62f));
+
+            // Ensure continuous single-arc motion without a two-step midpoint pause around t = 0.45.
+            var beforeMid = Field<Vector2>(Call("Pickup", 1280f, 720f, 0.40f), "Origin");
+            var afterMid = Field<Vector2>(Call("Pickup", 1280f, 720f, 0.50f), "Origin");
+            var midSpan = Vector2.Distance(beforeMid, afterMid);
+            var totalSpan = Vector2.Distance(startOrigin, finishOrigin);
+            Assert.That(midSpan, Is.GreaterThan(totalSpan * 0.08f), "Pickup must glide continuously through its midpoint without pausing.");
         }
 
         [Test]
