@@ -67,7 +67,9 @@ namespace TarotUnity.Gameplay
             card.transform.localScale = baseScale;
         }
 
-        private void Update()
+        private void Update() => UpdateHover(forceLayoutSync: false);
+
+        private void UpdateHover(bool forceLayoutSync)
         {
             if (!spreadDone)
             {
@@ -89,18 +91,21 @@ namespace TarotUnity.Gameplay
                 Locate(h.index, out hoveredRow, out hoveredInRow);
             }
 
-            var dt = Mathf.Min(Time.deltaTime, 1f / 30f);
+            var alreadySteppedThisFrame = lastHoverUpdateFrame == Time.frameCount;
+            if (PickPresentation != null && alreadySteppedThisFrame && !forceLayoutSync)
+            {
+                return;
+            }
+            lastHoverUpdateFrame = Time.frameCount;
+
+            var dt = alreadySteppedThisFrame ? 0f : Mathf.Min(Time.deltaTime, 1f / 30f);
             var omega = 2f * Mathf.PI * Mathf.Max(0.1f, springFrequency);
             foreach (var card in fanCards)
             {
                 var tracked = state[card];
                 if (PickPresentation != null)
                 {
-                    if (PickPresentation.ApplyFanHover(card, tracked.index, card == hovered) && tracked.box != null)
-                    {
-                        GetFanPose(tracked.index, out var rest, out var rotation);
-                        tracked.box.center = card.transform.InverseTransformPoint(rest + rotation * tracked.boxCenter);
-                    }
+                    PickPresentation.ApplyFanHover(card, tracked.index, hoveredIndex, hoveredRow, hoveredInRow, dt, tracked.box);
                     continue;
                 }
                 Locate(tracked.index, out var row, out var inRow);

@@ -559,6 +559,7 @@ namespace TarotUnity.Gameplay
             if (tracked.box != null)
             {
                 tracked.boxCenter = tracked.box.center;
+                tracked.boxSize = tracked.box.size;
             }
 
             // RitualPickPresentation drives hover lift directly in screen projection without tilting
@@ -667,6 +668,7 @@ namespace TarotUnity.Gameplay
                 if (tracked.box != null)
                 {
                     tracked.box.center = tracked.boxCenter;
+                    tracked.box.size = tracked.boxSize;
                     tracked.box.enabled = true;
                 }
 
@@ -728,6 +730,7 @@ namespace TarotUnity.Gameplay
                 if (tracked.box != null)
                 {
                     tracked.box.center = tracked.boxCenter;
+                    tracked.box.size = tracked.boxSize;
                     tracked.box.enabled = true;
                 }
                 RestoreShadow(tracked);

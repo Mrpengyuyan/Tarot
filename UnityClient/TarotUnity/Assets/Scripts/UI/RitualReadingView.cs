@@ -381,11 +381,11 @@ namespace TarotUnity.UI
         private void LayoutInspirationRow(float width, float scale)
         {
             if (inspirationRow == null || inspirationButtons == null) return;
-            var chipWidth = 108f * scale;
-            var gap = 22f * scale;
-            var rowHeight = 32f * scale;
+            var chipWidth = 138f * scale;
+            var gap = 30f * scale;
+            var rowHeight = 42f * scale;
             var totalWidth = inspirationButtons.Length * chipWidth + (inspirationButtons.Length - 1) * gap;
-            Place(inspirationRow, 0.5f, 0.17f, totalWidth, rowHeight);
+            Place(inspirationRow, 0.5f, 0.16f, totalWidth, rowHeight);
 
             var startX = -totalWidth * 0.5f + chipWidth * 0.5f;
             for (var i = 0; i < inspirationButtons.Length; i++)
@@ -399,7 +399,7 @@ namespace TarotUnity.UI
                 rect.localScale = Vector3.one;
                 if (inspirationLabels[i] != null)
                 {
-                    inspirationLabels[i].fontSize = Mathf.Clamp(14.5f * scale, 12f, 18f);
+                    inspirationLabels[i].fontSize = Mathf.Max(15f, 20.5f * scale);
                 }
             }
         }

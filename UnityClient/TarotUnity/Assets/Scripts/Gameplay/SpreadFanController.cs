@@ -97,6 +97,7 @@ namespace TarotUnity.Gameplay
             public float partVelocity;
             public BoxCollider box;
             public Vector3 boxCenter;
+            public Vector3 boxSize;
             public Transform shadow;
             public Vector3 shadowLocalPosition;
             public Quaternion shadowLocalRotation;
@@ -112,6 +113,7 @@ namespace TarotUnity.Gameplay
         private readonly List<List<Renderer>> deckLayers = new();
         private Transform capturedDeckOrigin;
         private int lastVisibleDeckLayers = -1;
+        private int lastHoverUpdateFrame = -1;
         private bool preparing;
         private Coroutine lightFade;
         private Vector3 baseScale = Vector3.one;
@@ -126,7 +128,7 @@ namespace TarotUnity.Gameplay
 
         public event Action<CardView> CardPicked;
         public RitualPickPresentation PickPresentation { get; set; }
-        public void RefreshPresentation() { if (isActiveAndEnabled && PickPresentation != null) Update(); }
+        public void RefreshPresentation() { if (isActiveAndEnabled && PickPresentation != null) UpdateHover(forceLayoutSync: true); }
         public int InstantiatedCount { get; private set; }
         public int PooledCount => pool.Count;
 
@@ -224,7 +226,8 @@ namespace TarotUnity.Gameplay
             }
             else if (hovered == card)
             {
-                hoverReleaseAt = Time.time + hoverReleaseDelay;
+                var delay = PickPresentation != null ? Mathf.Min(hoverReleaseDelay, 0.06f) : hoverReleaseDelay;
+                hoverReleaseAt = Time.time + delay;
             }
         }
 

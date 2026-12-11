@@ -32,9 +32,11 @@ namespace TarotUnity.UI
                 => Add(key, (designWidth - rw) * 0.5f, y, rw, rh, font, tracking, rotation);
             var quiet = Mathf.Max(16f, w * 0.0155f);
             var quietLine = Mathf.Lerp(23f, 27f, blend);
+            var roomNavFont = Mathf.Max(20f, w * 0.0205f);
+            var roomNavLine = Mathf.Lerp(28f, 34f, blend);
             var subtitleFont = Mathf.Max(14f, w * 0.0128f);
             var subtitleLine = Mathf.Lerp(19f, 22f, blend);
-            var roomBackY = 1f + h * (1f - 0.063f) - quietLine - 20f;
+            var roomBackY = 1f + h * (1f - 0.060f) - roomNavLine - 20f;
             if (stage == "cover")
             {
                 var top = 1f + h * Mathf.Lerp(0.19f, 0.11f, blend);
@@ -82,22 +84,28 @@ namespace TarotUnity.UI
                         Add(name + "/RitualSpreadSymbol/Back_" + j, center.x - size.x/2f, center.y - size.y/2f, size.x, size.y, rotation: -angle);
                     }
                 }
-                Center("RitualSpreadCaption", 1f + h * 0.91f - quietLine, w, quietLine, quiet, 0.18f);
-                Add("RitualReturnMenu", 1f + w * 0.05f, roomBackY, quiet * 2.2f + 20f, quietLine + 20f, quiet, 0.1f);
+                Center("RitualSpreadCaption", 1f + h * 0.915f - roomNavLine, w, roomNavLine, roomNavFont, 0.18f);
+                Add("RitualReturnMenu", 1f + w * 0.048f, roomBackY, roomNavFont * 2.5f + 24f, roomNavLine + 20f, roomNavFont, 0.12f);
             }
             else if (stage == "question")
             {
-                var titleY = 1f + h * Mathf.Lerp(0.42f, 0.4f, blend);
-                var labelLine = Mathf.Lerp(42.5f, 53f, blend);
-                var inputY = titleY + labelLine + h * 0.04f;
-                var inputHeight = Mathf.Lerp(30.5f, 38.5f, blend) + h * 0.056f;
-                Center("RitualQuestionLabel", titleY, w * 0.64f, labelLine, Mathf.Clamp(w * 0.028f, 20f, 42f), 0.12f);
-                Center("QuestionInput", inputY, w * 0.64f, inputHeight, Mathf.Clamp(w * 0.021f, 16f, 30f));
-                var font = Mathf.Clamp(w * 0.02f, 16f, 28f);
-                Center("DrawButton", inputY + inputHeight + h * 0.06f, font * 5f + w * 0.06f,
-                    Mathf.Max(44f, Mathf.Lerp(29.5f, 37f, blend) + h * 0.024f), font, 0.2f);
-                Center("RitualQuestionFeedback", inputY + inputHeight + h * 0.01f, w * 0.64f, quietLine, quiet, 0.04f);
-                Add("RitualChangeSpread", 1f + w * 0.05f, roomBackY, quiet * 4.4f + 20f, quietLine + 20f, quiet, 0.1f);
+                var blockWidth = w * 0.72f;
+                var titleY = 1f + h * Mathf.Lerp(0.35f, 0.32f, blend);
+                var labelFont = Mathf.Clamp(w * 0.0345f, 24f, 54f);
+                var labelLine = Mathf.Lerp(50f, 62f, blend);
+                var inputY = titleY + labelLine + h * 0.042f;
+                var inputFont = Mathf.Clamp(w * 0.026f, 20f, 40f);
+                var inputHeight = Mathf.Lerp(38f, 47f, blend) + h * 0.062f;
+                Center("RitualQuestionLabel", titleY, blockWidth, labelLine, labelFont, 0.12f);
+                Center("QuestionInput", inputY, blockWidth, inputHeight, inputFont);
+                var font = Mathf.Clamp(w * 0.0255f, 20f, 38f);
+                var buttonHeight = Mathf.Max(54f, Mathf.Lerp(36f, 45f, blend) + h * 0.028f);
+                Center("DrawButton", inputY + inputHeight + h * 0.062f, font * 5.2f + w * 0.07f,
+                    buttonHeight, font, 0.2f);
+                var feedbackFont = Mathf.Max(18f, w * 0.0175f);
+                var feedbackLine = Mathf.Lerp(25f, 30f, blend);
+                Center("RitualQuestionFeedback", inputY + inputHeight + h * 0.012f, blockWidth, feedbackLine, feedbackFont, 0.04f);
+                Add("RitualChangeSpread", 1f + w * 0.048f, roomBackY, roomNavFont * 4.6f + 24f, roomNavLine + 20f, roomNavFont, 0.12f);
             }
             else throw new ArgumentOutOfRangeException(nameof(stage));
             foreach (var element in frame.Values)

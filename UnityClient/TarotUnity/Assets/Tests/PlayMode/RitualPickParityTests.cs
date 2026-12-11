@@ -198,6 +198,45 @@ namespace TarotUnity.Tests.PlayMode
             Assert.That(GameObject.Find("RitualPickWorld"),Is.Null);
         }
 
+        [UnityTest]
+        public IEnumerator FastHoverSweepKeepsStrictMonotonicSortingAndPartsNeighboursCleanly()
+        {
+            yield return Begin(3);
+            yield return Resize(new Vector2Int(1280, 720));
+            var cards = fan.FanCards.ToArray();
+            var restCenters = cards.Select(c => Bounds(Back(c)).center).ToArray();
+
+            // Rapidly sweep cursor forward and backward across both rows to stress concurrent rising/falling cards.
+            foreach (var idx in new[] { 15, 16, 17, 18, 19, 20, 55, 56, 57, 20, 19, 18 })
+            {
+                fan.SetHovered(cards[idx], true);
+                yield return null;
+                for (var i = 0; i < cards.Length; i++)
+                {
+                    Assert.That(Back(cards[i]).sortingOrder, Is.EqualTo(i),
+                        "Fan cards must keep distinct monotonic sortingOrder during fast sweeps to prevent Z-fighting / clipping.");
+                }
+            }
+
+            // Hold on card 18 briefly: card 18 rises outward while right neighbour 19 parts rightward.
+            fan.SetHovered(cards[18], true);
+            yield return new WaitForSeconds(0.18f);
+            Assert.That(Bounds(Back(cards[18])).center.y, Is.LessThan(restCenters[18].y - 12f),
+                "Hovered card should visibly glide outward above the fan.");
+            Assert.That(Bounds(Back(cards[19])).center.x, Is.GreaterThan(restCenters[19].x + 6f),
+                "Immediate right neighbour should part rightward to reveal the hovered card cleanly.");
+
+            // Release hover and ensure all cards settle back to exact resting bounds.
+            fan.SetHovered(cards[18], false);
+            yield return new WaitForSeconds(0.6f);
+            var frame = Frame(3, new Vector2Int(1280, 720));
+            var poses = (Array)frame.GetType().GetField("Fan").GetValue(frame);
+            for (var i = 0; i < 78; i++)
+            {
+                AssertRect(Bounds(Back(cards[i])), Read<Rect>(poses.GetValue(i), "Bounds"));
+            }
+        }
+
         private IEnumerator Begin(int count)
         {
             canvas.Find(count==1?"OneCardButton":count==3?"ThreeCardButton":"CelticCrossButton").GetComponent<Button>().onClick.Invoke();

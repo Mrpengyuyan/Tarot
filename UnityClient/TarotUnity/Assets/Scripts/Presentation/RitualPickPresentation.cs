@@ -17,10 +17,12 @@ namespace TarotUnity.Presentation
         private sealed class FanInk
         {
             public RitualPaperSurface Surface;
-            public float HoverFrom, HoverTarget, HoverSince;
+            public float HoverAmount;
+            public float PartAmount;
             public FinishStage Stage;
             public bool InTransit;
             public float LastAmount = -1f;
+            public float LastPart = -99f;
             public int LastLayoutVersion = -1;
             public bool Enforced;
         }
@@ -200,45 +202,92 @@ namespace TarotUnity.Presentation
 
         public Vector3 SpreadOriginScale(Vector3 fanScale) => fanScale * 1.62f;
 
-        private static float Depth(int index) => 2.5f-index*0.0001f;
+        private static float Depth(int index) => 2.5f - index * 0.0004f;
 
         public void FanPose(int index,out Vector3 position,out Quaternion rotation)
         {
             Projection(frame.Fan[index],Depth(index),out position,out rotation,out _);
         }
 
-        public bool ApplyFanHover(CardView card, int index, bool hovering)
+        public bool ApplyFanHover(CardView card, int index, int hoveredIndex, int hoveredRow, int hoveredInRow, float dt, BoxCollider box = null)
         {
             if (!ink.TryGetValue(card, out var value)) return false;
-            var target = hovering ? 1f : 0f;
-            var amount = Hover(value);
-            if (value.HoverTarget != target)
+
+            var targetHover = index == hoveredIndex ? 1f : 0f;
+            var targetPart = 0f;
+            var row = index / 39;
+            var inRow = index % 39;
+            if (hoveredIndex >= 0 && row == hoveredRow && index != hoveredIndex)
             {
-                value.HoverFrom = amount;
-                value.HoverTarget = target;
-                value.HoverSince = Time.time;
-                amount = Hover(value);
+                var delta = inRow - hoveredInRow;
+                var dist = Mathf.Abs(delta);
+                if (dist <= 3)
+                {
+                    var weight = dist == 1 ? 1f : dist == 2 ? 0.52f : 0.2f;
+                    // Right neighbours physically overlap on top of the hovered card, so part them slightly wider
+                    // to reveal the hovered card's emblem cleanly without swapping sorting layers.
+                    targetPart = (delta > 0 ? 1f : -0.58f) * weight;
+                }
             }
-            if (value.LastLayoutVersion == layoutVersion && Mathf.Approximately(value.LastAmount, amount) && value.Enforced)
+
+            if (dt > 0f)
+            {
+                var hoverRate = targetHover > value.HoverAmount ? 18f : 13f;
+                value.HoverAmount = Mathf.Lerp(value.HoverAmount, targetHover, 1f - Mathf.Exp(-hoverRate * dt));
+                if (targetHover == 0f && value.HoverAmount < 0.0008f) value.HoverAmount = 0f;
+
+                var partRate = Mathf.Abs(targetPart) > Mathf.Abs(value.PartAmount) ? 18f : 13f;
+                value.PartAmount = Mathf.Lerp(value.PartAmount, targetPart, 1f - Mathf.Exp(-partRate * dt));
+                if (targetPart == 0f && Mathf.Abs(value.PartAmount) < 0.0008f) value.PartAmount = 0f;
+            }
+
+            var hover = value.HoverAmount;
+            var part = value.PartAmount;
+            if (value.LastLayoutVersion == layoutVersion
+                && Mathf.Approximately(value.LastAmount, hover)
+                && Mathf.Approximately(value.LastPart, part)
+                && value.Enforced)
+            {
                 return false;
-            var pose = frame.Fan[index];
-            pose = new RitualPickPose(pose.Center - Vector2.up * (cameraView.pixelHeight - 2f * frame.Scale) * 0.038f * amount, pose.Size, pose.Roll);
-            SetPose(card, pose, Depth(index));
-            value.Surface.Back.sortingOrder = amount > 0.001f ? 200 : index;
-            value.Surface.Back.color = Color.white * (1f + 0.35f * amount);
+            }
+
+            var basePose = frame.Fan[index];
+            var rad = basePose.Roll * Mathf.Deg2Rad;
+            var outward = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad));
+            var tangent = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            var liftPx = (cameraView.pixelHeight - 2f * frame.Scale) * 0.056f * hover;
+            var partPx = basePose.Size.x * 0.25f * part;
+            var grow = 1f + 0.042f * hover;
+            var pose = new RitualPickPose(basePose.Center + outward * liftPx + tangent * partPx, basePose.Size * grow, basePose.Roll);
+            var depth = Depth(index);
+            SetPose(card, pose, depth);
+
+            // Keep strict monotonic deck sortingOrder (0..77) at all times so fast cursor sweeps across the fan
+            // never cause two cards to share sortingOrder = 200, Z-fight, or clip/pop through neighbours on settle.
+            value.Surface.Back.sortingOrder = index;
+            value.Surface.Back.color = Color.white * (1f + 0.32f * hover);
             value.Surface.EnforcePaper();
-            value.LastAmount = amount;
+
+            if (box != null)
+            {
+                if (hover <= 0f && Mathf.Approximately(part, 0f))
+                {
+                    box.center = Vector3.zero;
+                    box.size = new Vector3(RitualPaperSurface.PaperWidth, 0.0001f, 1f);
+                }
+                else
+                {
+                    Projection(basePose, depth, out var restWorld, out _, out _);
+                    box.center = card.transform.InverseTransformPoint(restWorld);
+                    box.size = new Vector3(RitualPaperSurface.PaperWidth / grow, 0.0001f, 1f / grow);
+                }
+            }
+
+            value.LastAmount = hover;
+            value.LastPart = part;
             value.LastLayoutVersion = layoutVersion;
             value.Enforced = true;
             return true;
-        }
-
-        private static float Hover(FanInk value)
-        {
-            var progress = (Time.time - value.HoverSince) / 0.3f;
-            if (progress <= 0f) return value.HoverFrom;
-            if (progress >= 1f) return value.HoverTarget;
-            return Mathf.Lerp(value.HoverFrom, value.HoverTarget, RitualPickLayout.HoverEase(progress));
         }
 
         public IEnumerator Fly(CardView card,int index)
